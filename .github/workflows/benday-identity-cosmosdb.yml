@@ -23,15 +23,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup .NET 9
-        uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 9.0.x
-
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
 
       - name: Restore Benday.Identity.CosmosDb
         run: dotnet restore src/Benday.Identity.CosmosDb/Benday.Identity.CosmosDb.csproj -p:UseProjectReferences=true
