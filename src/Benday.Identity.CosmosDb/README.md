@@ -137,6 +137,8 @@ All available `CosmosIdentityOptions`:
 | `FromEmailAddress` | `""` | "From" address used by `SmtpCosmosIdentityEmailSender` |
 | `EnablePasskeys` | `true` | Whether passkey (WebAuthn) authentication is enabled |
 | `PasskeyServerDomain` | `null` | WebAuthn Relying Party ID (domain) |
+| `PasskeyResidentKeyRequirement` | `null` | Whether new passkeys must be discoverable: `"required"`, `"preferred"` or `"discouraged"`. Null uses the ASP.NET Core Identity default (`"preferred"`) |
+| `PasskeyAuthenticatorNames` | empty | Authenticator names by AAGUID, added to the built-in names used to label unnamed passkeys |
 | `LoginPageMessage` | `null` | Optional informational message rendered above the sign-in form on the UI package's login page. Hidden when null/empty |
 
 ### Blazor Server: RedirectToLogin

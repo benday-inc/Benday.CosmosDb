@@ -32,13 +32,13 @@ dotnet test Benday.Identity.CosmosDb.IntegrationTests/Benday.Identity.CosmosDb.I
 | Project | Target | Purpose |
 |---------|--------|---------|
 | **Benday.CosmosDb** | netstandard2.1 | Core library — repository pattern, domain models, configuration |
-| **Benday.Identity.CosmosDb** | net10.0 | ASP.NET Core Identity stores backed by Cosmos DB |
-| **Benday.Identity.CosmosDb.UI** | net10.0 | Razor class library — login, registration, admin pages, passkey support |
+| **Benday.Identity.CosmosDb** | net10.0, net11.0 | ASP.NET Core Identity stores backed by Cosmos DB |
+| **Benday.Identity.CosmosDb.UI** | net10.0, net11.0 | Razor class library — login, registration, admin pages, passkey support |
 | **Benday.CosmosDb.MigrationTool** | net10.0 | CLI tool (`cosmosmigrator`) for migrating v5→v6 data schemas |
 | **Benday.CosmosDb.SampleApp.Api** | net10.0 | Sample domain models and repositories (Person, Note, Comment, LookupValue) |
 | **Benday.CosmosDb.SampleApp.WebUi** | net10.0 | Sample ASP.NET Core MVC app |
 
-Unit test projects multi-target net9.0 and net10.0. All packages are version 6.0.10 with `GeneratePackageOnBuild`. The Identity packages now share the same version line as the core package; they jumped from 3.x to 6.x to align release cadence.
+Unit test projects multi-target net10.0 and net11.0; integration tests and sample apps target net10.0. Tests use xUnit v3 on Microsoft Testing Platform (`global.json` selects the runner), so building and testing needs both the .NET 10 and .NET 11 SDKs/runtimes. All packages are version 6.3.0 with `GeneratePackageOnBuild`. The Identity packages multi-target net10.0 and net11.0 from one package version; code that needs a .NET 11-only API is wrapped in `#if NET11_0_OR_GREATER` and keeps a .NET 10 fallback. The Identity packages now share the same version line as the core package; they jumped from 3.x to 6.x to align release cadence.
 
 ## Architecture Overview
 
@@ -97,6 +97,8 @@ Complete ASP.NET Core Identity implementation for Cosmos DB:
 - All identity classes prefixed with `Cosmos` to avoid collisions with Microsoft.AspNetCore.Identity types
 - `CosmosIdentityOptions` configures container names, cookie settings, passkey settings, admin role, registration toggles
 - DI setup: `AddCosmosIdentityStores()` (stores only) or `AddCosmosIdentity()` (full Identity framework) or `AddCosmosIdentityWithUI()` (includes Razor Pages)
+
+**Passkeys**: `PasskeyAaguid` reads a passkey's authenticator AAGUID (from `UserPasskeyInfo.Aaguid` on .NET 11, otherwise from the stored attestation object) and `CosmosPasskeyAuthenticators` maps it to a display name. In the UI package, `wwwroot/js/passkey.js` holds all WebAuthn browser code: autofill (conditional mediation), quick sign-in (`data-passkey-quick-signin`, WebAuthn immediate UI mode, served by the Login page's `PasskeyQuickSignIn` GET handler), and the Signal API calls that keep passkey providers in sync.
 
 **Identity UI** is a Razor class library with account pages (login, register, change password, forgot/reset password, passkey management) and admin pages (user CRUD, role management, claim definitions). Login/logout MUST be Razor Pages (not Blazor) for cookie auth.
 

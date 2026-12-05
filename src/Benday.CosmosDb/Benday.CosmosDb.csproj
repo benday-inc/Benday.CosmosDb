@@ -14,11 +14,12 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>bdc_mark_128_128.png</PackageIcon>
-    <TheVersion>6.2.0</TheVersion>
-    <AssemblyVersion>6.2.0.0</AssemblyVersion>
+    <TheVersion>6.3.0</TheVersion>
+    <AssemblyVersion>6.3.0.0</AssemblyVersion>
     <Version>$(TheVersion)</Version>
     <Description>A collection of classes for implementing the domain model and repository patterns with Azure Cosmos DB. Features hierarchical partition key support, LINQ queries with automatic partition keys, optimistic concurrency with ETags, ASP.NET Core dependency injection helpers, and per-repository custom container configuration.</Description>
     <PackageReleaseNotes>
+v6.3.0 - Released alongside Benday.Identity.CosmosDb 6.3.0 and Benday.Identity.CosmosDb.UI 6.3.0. Unit tests now run on .NET 10 and .NET 11. No functional or API changes in this package;
 v6.2.0 - CosmosTenantItemRepository.GetAllAsync(tenantId) now orders by the system _ts (last-modified) property instead of the derived timestamp property. _ts is always indexed, so the query works under any indexing policy, and it reflects the real last-modified time rather than a stale copy carried in the document. Diagnostics: CosmosQueryDiagnostics gains an EntityType field (populated on every event kind), point-operation events now carry the partition key they targeted, and FileCosmosQueryLogSink writes UTF-8 without a byte-order mark and emits entityType in each NDJSON record. Updated dependency floors (Microsoft.Azure.Cosmos 3.63, Azure.Identity 1.21, Microsoft.SourceLink.GitHub 10.0.401);
 v6.1.1 - Enabled Source Link (Microsoft.SourceLink.GitHub) with repository URL publishing and untracked-source embedding so consumers can step directly into the library source while debugging. Enabled XML documentation file generation for richer IntelliSense over the public API. No functional or API changes;
 v6.1 - Fixed null reference exception bug in CosmosRepository;

@@ -35,7 +35,11 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <div class="container" id="passkey-container"
+         data-rp-id="@Model.PasskeyRelyingPartyId"
+         data-user-handle="@Model.PasskeyUserHandle"
+         data-user-name="@Model.PasskeyUserName"
+         data-credential-ids="@Model.PasskeyCredentialIdsJson">
         <h1>Manage Passkeys</h1>
 
         @if (!string.IsNullOrEmpty(Model.StatusMessage))
@@ -56,7 +60,7 @@
                         .TrimEnd('=').Replace('+', '-').Replace('/', '_');
                     <li class="passkey-item">
                         <div class="passkey-info">
-                            <div class="passkey-name">@(string.IsNullOrEmpty(passkey.Name) ? "Unnamed passkey" : passkey.Name)</div>
+                            <div class="passkey-name">@Model.GetDisplayName(passkey)</div>
                             <div class="passkey-date">Created @passkey.CreatedAt.ToString("MMM d, yyyy")</div>
                         </div>
                         <form method="post" asp-page-handler="Delete">
@@ -70,7 +74,7 @@
 
         <div class="register-group">
             <label for="passkey-name">Passkey name (optional)</label>
-            <input type="text" id="passkey-name" placeholder="e.g., My laptop" maxlength="100" />
+            <input type="text" id="passkey-name" placeholder="Leave blank to use the name of your passkey provider" maxlength="100" />
         </div>
         <button type="button" id="register-passkey-btn" class="btn-primary">Register new passkey</button>
         <div id="register-error" class="register-error"></div>
@@ -94,6 +98,23 @@
                 btn.disabled = true;
                 btn.textContent = 'Passkeys not supported in this browser';
                 return;
+            }
+
+            // Tell the browser which passkeys this account still has and what the
+            // user is called, so the passkey provider stops offering deleted
+            // passkeys and shows the current user name.
+            var container = document.getElementById('passkey-container');
+            var rpId = container.getAttribute('data-rp-id');
+            var userHandle = container.getAttribute('data-user-handle');
+            var userName = container.getAttribute('data-user-name');
+
+            if (rpId && userHandle) {
+                signalAcceptedPasskeys(
+                    rpId, userHandle, JSON.parse(container.getAttribute('data-credential-ids') || '[]'));
+
+                if (userName) {
+                    signalPasskeyUserDetails(rpId, userHandle, userName, userName);
+                }
             }
 
             btn.addEventListener('click', async function () {

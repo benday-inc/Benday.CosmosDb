@@ -1,9 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text.Json;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Benday.Identity.CosmosDb.UI.Pages.Account;
 
@@ -42,6 +46,19 @@ public class LoginModel : PageModel
     public bool EnablePasskeys => _options.EnablePasskeys;
 
     public string? LoginPageMessage => _options.LoginPageMessage;
+
+    /// <summary>
+    /// The WebAuthn relying party ID. Set together with
+    /// <see cref="UnknownPasskeyCredentialId"/>.
+    /// </summary>
+    public string? PasskeyRelyingPartyId { get; private set; }
+
+    /// <summary>
+    /// The Base64Url credential ID of a passkey that was just presented and that no
+    /// account has, for example one the user deleted. The page tells the browser so
+    /// that the passkey provider can stop offering it.
+    /// </summary>
+    public string? UnknownPasskeyCredentialId { get; private set; }
 
     public class InputModel
     {
@@ -102,6 +119,34 @@ public class LoginModel : PageModel
         return Content(optionsJson, "application/json");
     }
 
+    /// <summary>
+    /// Starts a passkey sign-in from another page of the site ("quick sign-in"). Returns
+    /// the passkey request options together with the antiforgery token that the
+    /// sign-in post needs.
+    /// </summary>
+    public async Task<IActionResult> OnGetPasskeyQuickSignInAsync()
+    {
+        if (!_options.EnablePasskeys)
+        {
+            return NotFound();
+        }
+
+        var antiforgery = HttpContext.RequestServices.GetRequiredService<IAntiforgery>();
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+        var optionsJson = await _signInManager.MakePasskeyRequestOptionsAsync(null);
+
+        Response.Headers.CacheControl = "no-store";
+
+        // optionsJson is already JSON, so it is embedded as is.
+        var json =
+            "{\"options\":" + optionsJson +
+            ",\"requestToken\":" + JsonSerializer.Serialize(tokens.RequestToken) +
+            ",\"rememberMe\":" + (_options.RememberMeDefaultValue ? "true" : "false") +
+            "}";
+
+        return Content(json, "application/json");
+    }
+
     public async Task<IActionResult> OnPostPasskeySignInAsync()
     {
         if (string.IsNullOrEmpty(PasskeyCredentialJson))
@@ -128,6 +173,7 @@ public class LoginModel : PageModel
 
         if (!assertion.Succeeded)
         {
+            await FlagUnknownPasskeyAsync();
             ModelState.AddModelError(string.Empty, "Passkey authentication failed.");
             return Page();
         }
@@ -165,5 +211,21 @@ public class LoginModel : PageModel
             user, isPersistent, new[] { new Claim("amr", "pwd") });
 
         return LocalRedirect(ReturnUrl ?? "/");
+    }
+
+    // A passkey that no account has was most likely deleted from the account while
+    // the passkey provider kept its copy.
+    private async Task FlagUnknownPasskeyAsync()
+    {
+        var credentialId = PasskeyUiHelper.TryGetCredentialId(PasskeyCredentialJson);
+
+        if (credentialId == null ||
+            await _signInManager.UserManager.FindByPasskeyIdAsync(credentialId) != null)
+        {
+            return;
+        }
+
+        PasskeyRelyingPartyId = PasskeyUiHelper.GetRelyingPartyId(HttpContext);
+        UnknownPasskeyCredentialId = WebEncoders.Base64UrlEncode(credentialId);
     }
 }

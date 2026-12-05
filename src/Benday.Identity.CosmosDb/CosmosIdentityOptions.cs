@@ -114,6 +114,13 @@ public class CosmosIdentityOptions
     public string? PasskeyResidentKeyRequirement { get; set; }
 
     /// <summary>
+    /// Authenticator names by AAGUID, used to label a passkey that the user did not name
+    /// (for example "YubiKey 5"). Entries here are added to, and take precedence over,
+    /// the built-in names in <see cref="CosmosPasskeyAuthenticators"/>.
+    /// </summary>
+    public Dictionary<Guid, string> PasskeyAuthenticatorNames { get; } = new();
+
+    /// <summary>
     /// The tenant ID used for all identity data stored in Cosmos DB.
     /// Defaults to <see cref="CosmosIdentityConstants.SystemTenantId"/> ("SYSTEM").
     /// Override this if you need identity data partitioned under a different tenant.

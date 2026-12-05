@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
@@ -16,11 +16,12 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>bdc_mark_128_128.png</PackageIcon>
-    <TheVersion>6.2.0</TheVersion>
-    <AssemblyVersion>6.2.0.0</AssemblyVersion>
+    <TheVersion>6.3.0</TheVersion>
+    <AssemblyVersion>6.3.0.0</AssemblyVersion>
     <Version>$(TheVersion)</Version>
     <Description>ASP.NET Core Identity implementation using Azure Cosmos DB as the backing store. Provides user store, role store, claims, lockout, two-factor authentication, and external login support. Built on top of the Benday.CosmosDb repository pattern library.</Description>
     <PackageReleaseNotes>
+v6.3.0 - Added a net11.0 target alongside net10.0; one package serves both. Passkeys now record the AAGUID of the authenticator that created them (CosmosIdentityUserPasskey.Aaguid), and on .NET 11 the store fills the new UserPasskeyInfo.Aaguid property. Added PasskeyAaguid, which reads a passkey's AAGUID on either framework, including for passkeys stored by earlier versions (it falls back to the stored attestation object). Added CosmosPasskeyAuthenticators, which turns an AAGUID into an authenticator name such as iCloud Keychain, Windows Hello, Google Password Manager, 1Password or Bitwarden, and the CosmosIdentityOptions.PasskeyAuthenticatorNames option for adding or overriding names. No breaking changes; existing user documents need no migration. The dependency floor moves to Benday.CosmosDb 6.3.*;
 v6.2.0 - Released alongside Benday.CosmosDb 6.2.0; the dependency floor moves to Benday.CosmosDb 6.2.*. No functional or API changes in this package;
 v6.1.1 - Enabled Source Link (Microsoft.SourceLink.GitHub) with repository URL publishing and untracked-source embedding so consumers can step directly into the library source while debugging. Enabled XML documentation file generation for richer IntelliSense over the public API. No functional or API changes;
 v6.1 - Bug fixes related to Benday.CosmosDb.CosmosRepository null reference exception;
@@ -58,6 +59,6 @@ v1.0.0 - Initial release with full ASP.NET Core Identity store implementations f
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseProjectReferences)' != 'true'">
-    <PackageReference Include="Benday.CosmosDb" Version="6.2.*" />
+    <PackageReference Include="Benday.CosmosDb" Version="6.3.*" />
   </ItemGroup>
 </Project>

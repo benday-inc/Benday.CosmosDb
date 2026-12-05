@@ -88,10 +88,25 @@
     </div>
     @if (Model.EnablePasskeys)
     {
+        @if (!string.IsNullOrEmpty(Model.UnknownPasskeyCredentialId))
+        {
+            <div id="passkey-unknown-credential" hidden
+                 data-rp-id="@Model.PasskeyRelyingPartyId"
+                 data-credential-id="@Model.UnknownPasskeyCredentialId"></div>
+        }
         <script src="/_content/Benday.Identity.CosmosDb.UI/js/passkey.js"></script>
         <script>
             (async function () {
                 if (!isPasskeySupported()) return;
+
+                // The passkey that just failed is not on any account. Telling the
+                // browser lets the passkey provider stop offering it.
+                var unknownCredential = document.getElementById('passkey-unknown-credential');
+                if (unknownCredential) {
+                    signalUnknownPasskey(
+                        unknownCredential.getAttribute('data-rp-id'),
+                        unknownCredential.getAttribute('data-credential-id'));
+                }
 
                 var optionsEndpoint = '/Account/Login?handler=PasskeyOptions';
                 // The server keeps the challenge for about 5 minutes, so a pending

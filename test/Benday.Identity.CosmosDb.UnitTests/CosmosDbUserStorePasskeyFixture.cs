@@ -231,4 +231,62 @@ public class CosmosDbUserStorePasskeyFixture : TestClassBase
 
         Assert.Equal(3, result.Count);
     }
+
+    [Fact]
+    public async Task AddOrUpdatePasskeyAsync_StoresAaguidFromAttestationObject()
+    {
+        var store = CreateSystemUnderTest();
+        var user = new CosmosIdentityUser();
+        var passkey = PasskeyTestData.CreatePasskey(
+            PasskeyTestData.CreateAttestationObject(PasskeyTestData.ICloudKeychainAaguid));
+
+        await store.AddOrUpdatePasskeyAsync(user, passkey, CancellationToken.None);
+
+        Assert.Equal(PasskeyTestData.ICloudKeychainAaguid.ToString(), user.Passkeys[0].Aaguid);
+    }
+
+    [Fact]
+    public async Task AddOrUpdatePasskeyAsync_NoAaguid_StoresNull()
+    {
+        var store = CreateSystemUnderTest();
+        var user = new CosmosIdentityUser();
+
+        await store.AddOrUpdatePasskeyAsync(user, CreateTestPasskey(), CancellationToken.None);
+
+        Assert.Null(user.Passkeys[0].Aaguid);
+    }
+
+    [Fact]
+    public async Task GetPasskeysAsync_PasskeyStoredWithoutAaguid_StillResolvesAuthenticatorName()
+    {
+        // A passkey stored before the AAGUID was persisted has only its attestation object.
+        var store = CreateSystemUnderTest();
+        var user = new CosmosIdentityUser();
+        var passkey = PasskeyTestData.CreatePasskey(
+            PasskeyTestData.CreateAttestationObject(PasskeyTestData.ICloudKeychainAaguid));
+
+        await store.AddOrUpdatePasskeyAsync(user, passkey, CancellationToken.None);
+        user.Passkeys[0].Aaguid = null;
+
+        var result = await store.GetPasskeysAsync(user, CancellationToken.None);
+
+        Assert.Equal("iCloud Keychain", CosmosPasskeyAuthenticators.GetDisplayName(result[0]));
+    }
+
+#if NET11_0_OR_GREATER
+    [Fact]
+    public async Task GetPasskeysAsync_ReturnsStoredAaguid()
+    {
+        var store = CreateSystemUnderTest();
+        var user = new CosmosIdentityUser();
+        var passkey = PasskeyTestData.CreatePasskey(
+            PasskeyTestData.CreateAttestationObject(PasskeyTestData.ICloudKeychainAaguid));
+
+        await store.AddOrUpdatePasskeyAsync(user, passkey, CancellationToken.None);
+
+        var result = await store.GetPasskeysAsync(user, CancellationToken.None);
+
+        Assert.Equal(PasskeyTestData.ICloudKeychainAaguid.ToByteArray(bigEndian: true), result[0].Aaguid);
+    }
+#endif
 }
