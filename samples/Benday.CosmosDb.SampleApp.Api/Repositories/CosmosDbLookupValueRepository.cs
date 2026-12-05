@@ -13,8 +13,9 @@ public class CosmosDbLookupValueRepository : CosmosTenantItemRepository<LookupVa
         IOptions<CosmosRepositoryOptions<LookupValue>> options,
         CosmosClient client,
         ILogger<CosmosDbLookupValueRepository> logger,
-        ICosmosQueryLogSink? sink = null) :
-        base(options, client, logger, sink)
+        ICosmosQueryLogSink? sink = null,
+        CosmosDiagnosticsRegistry? diagnosticsRegistry = null) :
+        base(options, client, logger, sink, diagnosticsRegistry)
     {
     }
 

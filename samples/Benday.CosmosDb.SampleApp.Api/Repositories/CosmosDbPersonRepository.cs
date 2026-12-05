@@ -18,8 +18,9 @@ public class CosmosDbPersonRepository : CosmosTenantItemRepository<Person>, IPer
         IOptions<CosmosRepositoryOptions<Person>> options,
         CosmosClient client,
         ILogger<CosmosDbPersonRepository> logger,
-        ICosmosQueryLogSink? sink = null) :
-        base(options, client, logger, sink)
+        ICosmosQueryLogSink? sink = null,
+        CosmosDiagnosticsRegistry? diagnosticsRegistry = null) :
+        base(options, client, logger, sink, diagnosticsRegistry)
     {
 
     }

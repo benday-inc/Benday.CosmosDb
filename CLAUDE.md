@@ -90,6 +90,8 @@ Every point operation, feed-iterator page, and query total emits a `CosmosQueryD
 
 Per-entity options live in `CosmosDiagnosticsRegistry`, configured fluently via `helper.ConfigureDiagnostics<TEntity>(o => ...)` or `helper.ConfigureDiagnosticsDefault(o => ...)`. The first opt-in flag is `CaptureIndexMetrics` — when on, the repository sets `PopulateIndexMetrics = true` on every `QueryRequestOptions` it builds and copies `FeedResponse.IndexMetrics` (the SDK's formatted index-utilization string) into the `IndexMetrics` field of the diagnostics event. Off by default because of measurable RU/latency overhead.
 
+The README's "Sample Output" records and `assets/query-diagnostics/*.ndjson` come from the opt-in `QueryDiagnosticsSample` test (`test/Benday.CosmosDb.SampleApp.Tests/DocumentationSamples`), run against a real Azure account because the emulator reports a flat 1 RU and empty index metrics. It is skipped unless `COSMOS_DIAGNOSTICS_SAMPLE_CONFIG` names a settings file; it works only in its own `DiagnosticsSample` container. On an Entra-only account (`UseDefaultAzureCredential`) the SDK cannot create, alter or delete containers, so create the container and add the recommended composite index through the management API, then rerun with `COSMOS_DIAGNOSTICS_SAMPLE_STEP=after-index`.
+
 Repository constructors accept optional `ICosmosQueryLogSink? sink = null` and `CosmosDiagnosticsRegistry? diagnosticsRegistry = null` trailing parameters. Derived classes that pass `base(...)` explicitly must forward both. DI resolves the registered singletons automatically.
 
 ### Configuration
