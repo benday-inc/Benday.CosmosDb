@@ -7,6 +7,8 @@ on:
       - 'src/Benday.Identity.CosmosDb/**'
       - 'src/Benday.Identity.CosmosDb.UI/**'
       - 'test/Benday.Identity.CosmosDb.UnitTests/**'
+      - 'test/Benday.Identity.CosmosDb.BrowserTests/**'
+      - 'samples/Benday.CosmosDb.SampleApp.WebUi/**'
       - '.github/workflows/benday-identity-cosmosdb.yml'
   pull_request:
     branches: [ "master" ]
@@ -14,6 +16,8 @@ on:
       - 'src/Benday.Identity.CosmosDb/**'
       - 'src/Benday.Identity.CosmosDb.UI/**'
       - 'test/Benday.Identity.CosmosDb.UnitTests/**'
+      - 'test/Benday.Identity.CosmosDb.BrowserTests/**'
+      - 'samples/Benday.CosmosDb.SampleApp.WebUi/**'
       - '.github/workflows/benday-identity-cosmosdb.yml'
   workflow_dispatch:
 
@@ -67,6 +71,71 @@ jobs:
           path: |
             ./artifacts/*.nupkg
             ./artifacts/*.snupkg
+
+  # Drives the sample app's identity pages in Chromium: password sign-in, and passkeys
+  # through a virtual authenticator. Does not gate the NuGet deploy.
+  browser-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      cosmosdb:
+        image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest
+        ports:
+          - 8081:8081
+          - 1234:1234
+        env:
+          PROTOCOL: https
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Start Azurite
+        run: |
+          docker run -d --name azurite \
+            -p 10000:10000 -p 10001:10001 -p 10002:10002 \
+            mcr.microsoft.com/azure-storage/azurite \
+            azurite --skipApiVersionCheck --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Build Benday.Identity.CosmosDb.BrowserTests (Release)
+        run: dotnet build test/Benday.Identity.CosmosDb.BrowserTests/Benday.Identity.CosmosDb.BrowserTests.csproj --configuration Release
+
+      - name: Install Chromium for Playwright
+        run: pwsh test/Benday.Identity.CosmosDb.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Wait for Cosmos DB Emulator
+        run: |
+          echo "Waiting for Cosmos DB Emulator to be ready..."
+          for i in $(seq 1 30); do
+            if curl -sk https://localhost:8081/_explorer/emulator.pem > /dev/null 2>&1; then
+              echo "Cosmos DB Emulator is ready."
+              break
+            fi
+            echo "Attempt $i/30 - waiting 10s..."
+            sleep 10
+          done
+
+      - name: Run Browser Tests
+        env:
+          IDENTITY_SCREENSHOT_DIR: ${{ runner.temp }}/identity-ui-screenshots
+        run: dotnet test test/Benday.Identity.CosmosDb.BrowserTests/Benday.Identity.CosmosDb.BrowserTests.csproj --configuration Release --no-build --verbosity normal
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: identity-ui-screenshots
+          path: ${{ runner.temp }}/identity-ui-screenshots
+          if-no-files-found: ignore
 
   deploy:
     needs: build
