@@ -25,6 +25,13 @@ dotnet test Benday.CosmosDb.MigrationTool.Tests/Benday.CosmosDb.MigrationTool.Te
 # Integration tests (require Cosmos DB emulator on localhost:8081)
 dotnet test Benday.CosmosDb.SampleApp.Tests/Benday.CosmosDb.SampleApp.Tests.csproj
 dotnet test Benday.Identity.CosmosDb.IntegrationTests/Benday.Identity.CosmosDb.IntegrationTests.csproj
+
+# Browser tests for the identity pages (require the emulator and Playwright's Chromium)
+pwsh test/Benday.Identity.CosmosDb.BrowserTests/bin/Debug/net10.0/playwright.ps1 install chromium   # once, after building
+dotnet test test/Benday.Identity.CosmosDb.BrowserTests/Benday.Identity.CosmosDb.BrowserTests.csproj
+
+# Regenerate the README screenshots in assets/identity-ui
+IDENTITY_SCREENSHOT_DIR=$PWD/assets/identity-ui dotnet test test/Benday.Identity.CosmosDb.BrowserTests/Benday.Identity.CosmosDb.BrowserTests.csproj
 ```
 
 ## Solution Structure
@@ -32,13 +39,14 @@ dotnet test Benday.Identity.CosmosDb.IntegrationTests/Benday.Identity.CosmosDb.I
 | Project | Target | Purpose |
 |---------|--------|---------|
 | **Benday.CosmosDb** | netstandard2.1 | Core library — repository pattern, domain models, configuration |
-| **Benday.Identity.CosmosDb** | net10.0 | ASP.NET Core Identity stores backed by Cosmos DB |
-| **Benday.Identity.CosmosDb.UI** | net10.0 | Razor class library — login, registration, admin pages, passkey support |
+| **Benday.Identity.CosmosDb** | net10.0, net11.0 | ASP.NET Core Identity stores backed by Cosmos DB |
+| **Benday.Identity.CosmosDb.UI** | net10.0, net11.0 | Razor class library — login, registration, admin pages, passkey support |
 | **Benday.CosmosDb.MigrationTool** | net10.0 | CLI tool (`cosmosmigrator`) for migrating v5→v6 data schemas |
 | **Benday.CosmosDb.SampleApp.Api** | net10.0 | Sample domain models and repositories (Person, Note, Comment, LookupValue) |
 | **Benday.CosmosDb.SampleApp.WebUi** | net10.0 | Sample ASP.NET Core MVC app |
+| **Benday.Identity.CosmosDb.BrowserTests** | net10.0 | Playwright tests that drive the sample app's identity pages in Chromium |
 
-Unit test projects multi-target net9.0 and net10.0. All packages are version 6.0.10 with `GeneratePackageOnBuild`. The Identity packages now share the same version line as the core package; they jumped from 3.x to 6.x to align release cadence.
+Unit test projects multi-target net10.0 and net11.0; integration tests and sample apps target net10.0. Tests use xUnit v3 on Microsoft Testing Platform (`global.json` selects the runner), so building and testing needs both the .NET 10 and .NET 11 SDKs/runtimes. All packages are version 6.3.0 with `GeneratePackageOnBuild`. The Identity packages multi-target net10.0 and net11.0 from one package version; code that needs a .NET 11-only API is wrapped in `#if NET11_0_OR_GREATER` and keeps a .NET 10 fallback. The Identity packages now share the same version line as the core package; they jumped from 3.x to 6.x to align release cadence.
 
 ## Architecture Overview
 
@@ -82,6 +90,8 @@ Every point operation, feed-iterator page, and query total emits a `CosmosQueryD
 
 Per-entity options live in `CosmosDiagnosticsRegistry`, configured fluently via `helper.ConfigureDiagnostics<TEntity>(o => ...)` or `helper.ConfigureDiagnosticsDefault(o => ...)`. The first opt-in flag is `CaptureIndexMetrics` — when on, the repository sets `PopulateIndexMetrics = true` on every `QueryRequestOptions` it builds and copies `FeedResponse.IndexMetrics` (the SDK's formatted index-utilization string) into the `IndexMetrics` field of the diagnostics event. Off by default because of measurable RU/latency overhead.
 
+The README's "Sample Output" records and `assets/query-diagnostics/*.ndjson` come from the opt-in `QueryDiagnosticsSample` test (`test/Benday.CosmosDb.SampleApp.Tests/DocumentationSamples`), run against a real Azure account because the emulator reports a flat 1 RU and empty index metrics. It is skipped unless `COSMOS_DIAGNOSTICS_SAMPLE_CONFIG` names a settings file; it works only in its own `DiagnosticsSample` container. On an Entra-only account (`UseDefaultAzureCredential`) the SDK cannot create, alter or delete containers, so create the container and add the recommended composite index through the management API, then rerun with `COSMOS_DIAGNOSTICS_SAMPLE_STEP=after-index`.
+
 Repository constructors accept optional `ICosmosQueryLogSink? sink = null` and `CosmosDiagnosticsRegistry? diagnosticsRegistry = null` trailing parameters. Derived classes that pass `base(...)` explicitly must forward both. DI resolves the registered singletons automatically.
 
 ### Configuration
@@ -98,7 +108,11 @@ Complete ASP.NET Core Identity implementation for Cosmos DB:
 - `CosmosIdentityOptions` configures container names, cookie settings, passkey settings, admin role, registration toggles
 - DI setup: `AddCosmosIdentityStores()` (stores only) or `AddCosmosIdentity()` (full Identity framework) or `AddCosmosIdentityWithUI()` (includes Razor Pages)
 
+**Passkeys**: `PasskeyAaguid` reads a passkey's authenticator AAGUID (from `UserPasskeyInfo.Aaguid` on .NET 11, otherwise from the stored attestation object) and `CosmosPasskeyAuthenticators` maps it to a display name. In the UI package, `wwwroot/js/passkey.js` holds all WebAuthn browser code: autofill (conditional mediation), quick sign-in (`data-passkey-quick-signin`, WebAuthn immediate UI mode, served by the Login page's `PasskeyQuickSignIn` GET handler), and the Signal API calls that keep passkey providers in sync.
+
 **Identity UI** is a Razor class library with account pages (login, register, change password, forgot/reset password, passkey management) and admin pages (user CRUD, role management, claim definitions). Login/logout MUST be Razor Pages (not Blazor) for cookie auth.
+
+**Browser tests** (`test/Benday.Identity.CosmosDb.BrowserTests`) host the sample app on a real Kestrel port (`IdentityAppFixture`) and drive it with Playwright. Passkey tests use Chromium's virtual authenticator over CDP, which answers WebAuthn requests without a prompt — including the login page's autofill request, so a page with a matching passkey signs in by itself. `BROWSER_TESTS_CHROMIUM_PATH` points the tests at an existing Chromium binary instead of Playwright's download. `DocumentationScreenshots` writes the images in `assets/identity-ui` that the UI README shows (output directory: `IDENTITY_SCREENSHOT_DIR`).
 
 ### Migration Tool
 
@@ -109,7 +123,7 @@ Complete ASP.NET Core Identity implementation for Cosmos DB:
 Two GitHub Actions workflows in `.github/workflows/`:
 
 - **Benday.CosmosDb.yml**: unit tests → integration tests (Cosmos DB emulator + Azurite containers) → NuGet deploy
-- **Benday.Identity.CosmosDb.yml**: build + unit tests → NuGet deploy (pushes both Identity and Identity.UI packages)
+- **Benday.Identity.CosmosDb.yml**: build + unit tests → NuGet deploy (pushes both Identity and Identity.UI packages); a separate `browser-tests` job runs the Playwright tests against the emulator and uploads the screenshots as an artifact (it does not gate the deploy)
 
 Both deploy to nuget.org using `NUGET_API_KEY` secret with `nuget-deploy` environment approval gate.
 

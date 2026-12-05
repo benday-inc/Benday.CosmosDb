@@ -26,6 +26,7 @@
   <Project Path="test/Benday.CosmosDb.MigrationTool.Tests/Benday.CosmosDb.MigrationTool.Tests.csproj" />
   <Project Path="test/Benday.CosmosDb.SampleApp.Tests/Benday.CosmosDb.SampleApp.Tests.csproj" />
   <Project Path="test/Benday.CosmosDb.UnitTests/Benday.CosmosDb.UnitTests.csproj" />
+  <Project Path="test/Benday.Identity.CosmosDb.BrowserTests/Benday.Identity.CosmosDb.BrowserTests.csproj" />
   <Project Path="test/Benday.Identity.CosmosDb.IntegrationTests/Benday.Identity.CosmosDb.IntegrationTests.csproj" />
   <Project Path="test/Benday.Identity.CosmosDb.UnitTests/Benday.Identity.CosmosDb.UnitTests.csproj" />
 </Solution>

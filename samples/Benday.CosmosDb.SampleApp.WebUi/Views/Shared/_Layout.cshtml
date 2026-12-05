@@ -58,7 +58,7 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" href="/Account/MyAccount">@User.Identity.Name</a>
+                                <a class="nav-link text-dark" href="/Account">@User.Identity.Name</a>
                             </li>
                             <li class="nav-item">
                                 <form method="post" action="/Account/Logout">
@@ -70,7 +70,10 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" href="/Account/Login">Login</a>
+                                @* data-passkey-quick-signin: when the browser already holds a passkey
+                                   for this site, a click signs the user in on the spot. Otherwise the
+                                   link opens the login page as usual. Needs passkey.js (loaded below). *@
+                                <a class="nav-link text-dark" href="/Account/Login" data-passkey-quick-signin>Login</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark" href="/Account/Register">Register</a>
@@ -96,6 +99,10 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <script src="/_content/Benday.Identity.CosmosDb.UI/js/passkey.js"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 

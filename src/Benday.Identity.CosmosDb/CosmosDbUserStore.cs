@@ -615,6 +615,7 @@ public class CosmosDbUserStore : CosmosTenantItemRepository<CosmosIdentityUser>,
             existing.IsBackupEligible = passkey.IsBackupEligible;
             existing.IsBackedUp = passkey.IsBackedUp;
             existing.Name = passkey.Name ?? string.Empty;
+            existing.Aaguid = GetAaguid(passkey) ?? existing.Aaguid;
         }
         else
         {
@@ -630,6 +631,7 @@ public class CosmosDbUserStore : CosmosTenantItemRepository<CosmosIdentityUser>,
                 IsBackupEligible = passkey.IsBackupEligible,
                 IsBackedUp = passkey.IsBackedUp,
                 Name = passkey.Name ?? string.Empty,
+                Aaguid = GetAaguid(passkey),
                 CreatedAt = passkey.CreatedAt
             });
         }
@@ -691,8 +693,18 @@ public class CosmosDbUserStore : CosmosTenantItemRepository<CosmosIdentityUser>,
             Base64UrlDecode(passkey.AttestationObject),
             Base64UrlDecode(passkey.ClientDataJson))
         {
-            Name = passkey.Name
+            Name = passkey.Name,
+#if NET11_0_OR_GREATER
+            Aaguid = Guid.TryParse(passkey.Aaguid, out var aaguid)
+                ? aaguid.ToByteArray(bigEndian: true)
+                : null
+#endif
         };
+    }
+
+    private static string? GetAaguid(UserPasskeyInfo passkey)
+    {
+        return PasskeyAaguid.TryGetAaguid(passkey, out var aaguid) ? aaguid.ToString() : null;
     }
 
     private static string Base64UrlEncode(byte[] data)

@@ -62,7 +62,7 @@
                 <tbody>
                     @foreach (var user in Model.Users)
                     {
-                        var isLocked = user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow;
+                        var isLocked = UserLockout.IsLockedOut(user, HttpContext.RequestServices);
                         <tr>
                             <td>@user.Email</td>
                             <td>@user.FirstName @user.LastName</td>

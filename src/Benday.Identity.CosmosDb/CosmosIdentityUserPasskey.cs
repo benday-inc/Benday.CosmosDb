@@ -58,6 +58,14 @@ public class CosmosIdentityUserPasskey
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
+    /// The AAGUID of the authenticator that created this passkey, as a GUID string.
+    /// Null when the authenticator did not report one, and for passkeys stored before
+    /// version 6.3. Use <see cref="PasskeyAaguid"/> to read the AAGUID of a passkey:
+    /// it falls back to the attestation object.
+    /// </summary>
+    public string? Aaguid { get; set; }
+
+    /// <summary>
     /// When this passkey was created.
     /// </summary>
     public DateTimeOffset CreatedAt { get; set; }

@@ -27,15 +27,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup .NET 9
-        uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 9.0.x
-
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
 
       - name: Restore Benday.CosmosDb
         run: dotnet restore src/Benday.CosmosDb/Benday.CosmosDb.csproj
@@ -90,6 +90,12 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+
+      # The Identity libraries that the sample app references also target net11.0.
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
 
       - name: Restore SampleApp.Tests
         run: dotnet restore test/Benday.CosmosDb.SampleApp.Tests/Benday.CosmosDb.SampleApp.Tests.csproj

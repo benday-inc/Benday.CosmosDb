@@ -72,7 +72,7 @@ public class EditModel : PageModel
         {
             UserId = Input.Id;
             var u = await _userManager.FindByIdAsync(Input.Id);
-            IsLocked = u != null && u.LockoutEnd.HasValue && u.LockoutEnd > DateTimeOffset.UtcNow;
+            IsLocked = u != null && UserLockout.IsLockedOut(u, HttpContext.RequestServices);
             return Page();
         }
 
@@ -112,7 +112,7 @@ public class EditModel : PageModel
             return NotFound();
         }
 
-        if (user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow)
+        if (UserLockout.IsLockedOut(user, HttpContext.RequestServices))
         {
             user.LockoutEnd = null;
             await _userManager.UpdateAsync(user);
@@ -187,7 +187,7 @@ public class EditModel : PageModel
     private void LoadUser(CosmosIdentityUser user)
     {
         UserId = user.Id;
-        IsLocked = user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow;
+        IsLocked = UserLockout.IsLockedOut(user, HttpContext.RequestServices);
         Input = new InputModel
         {
             Id = user.Id,
