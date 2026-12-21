@@ -4,8 +4,16 @@ A collection of classes for implementing the domain model and repository pattern
 These classes are built using the [Azure Cosmos DB libraries for .NET](https://learn.microsoft.com/en-us/dotnet/api/overview/azure/cosmosdb?view=azure-dotnet) and aim to 
 simplify using hierarchical partition keys and to make sure that query operations are created to use those partition keys correctly.
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+| Package | Version | Downloads |
+|---------|---------|-----------|
+| [Benday.CosmosDb](https://www.nuget.org/packages/Benday.CosmosDb/) | [![NuGet](https://img.shields.io/nuget/v/Benday.CosmosDb.svg)](https://www.nuget.org/packages/Benday.CosmosDb/) | [![NuGet Downloads](https://img.shields.io/nuget/dt/Benday.CosmosDb.svg)](https://www.nuget.org/packages/Benday.CosmosDb/) |
+| [Benday.Identity.CosmosDb](https://www.nuget.org/packages/Benday.Identity.CosmosDb/) | [![NuGet](https://img.shields.io/nuget/v/Benday.Identity.CosmosDb.svg)](https://www.nuget.org/packages/Benday.Identity.CosmosDb/) | [![NuGet Downloads](https://img.shields.io/nuget/dt/Benday.Identity.CosmosDb.svg)](https://www.nuget.org/packages/Benday.Identity.CosmosDb/) |
+| [Benday.Identity.CosmosDb.UI](https://www.nuget.org/packages/Benday.Identity.CosmosDb.UI/) | [![NuGet](https://img.shields.io/nuget/v/Benday.Identity.CosmosDb.UI.svg)](https://www.nuget.org/packages/Benday.Identity.CosmosDb.UI/) | [![NuGet Downloads](https://img.shields.io/nuget/dt/Benday.Identity.CosmosDb.UI.svg)](https://www.nuget.org/packages/Benday.Identity.CosmosDb.UI/) |
+
 Written by Benjamin Day  
-Pluralsight Author | Microsoft MVP | Scrum.org Professional Scrum Trainer  
+Pluralsight Author | Microsoft MVP  
 https://www.benday.com  
 https://www.honestcheetah.com  
 info@benday.com  
