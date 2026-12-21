@@ -136,7 +136,7 @@ jobs:
     environment: nuget-deploy
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     permissions:
-      contents: read
+      contents: write  # the release step creates a tag and a release
       id-token: write  # required for NuGet trusted publishing (OIDC)
 
     steps:
@@ -159,3 +159,63 @@ jobs:
 
       - name: Push to NuGet
         run: dotnet nuget push *.nupkg --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Create GitHub release
+        # Benday.CosmosDb and the Benday.Identity.CosmosDb packages share one
+        # version but are published by two workflows. Whichever runs first
+        # creates the v<version> release; the other adds its packages to it.
+        # A push that does not change the version republishes nothing
+        # (--skip-duplicate above), and likewise changes no release here.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The version comes from the packages that were just pushed, so the
+          # release can never name a version other than the one on NuGet.
+          version=""
+          for package in *.nupkg; do
+            v=$(echo "$package" | sed -E 's/^.*\.([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)\.nupkg$/\1/')
+
+            if [ -z "$v" ] || [ "$v" = "$package" ]; then
+              echo "Error: could not read a version from '$package'"
+              exit 1
+            fi
+
+            if [ -n "$version" ] && [ "$v" != "$version" ]; then
+              echo "Error: '$package' is version $v, but another package is version $version"
+              exit 1
+            fi
+
+            version="$v"
+          done
+
+          tag="v$version"
+
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # A version with a suffix (1.2.3-alpha) is a prerelease, so it must
+            # not become the repository's "Latest" release.
+            prerelease=""
+            case "$version" in
+              *-*) prerelease="--prerelease" ;;
+            esac
+
+            # If the other workflow creates the release at the same moment this
+            # fails, and the packages are added to its release below.
+            gh release create "$tag" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "$tag" \
+              --generate-notes \
+              $prerelease || echo "Could not create $tag; assuming the other workflow just created it."
+          fi
+
+          # Add only the packages the release does not have yet. A package that
+          # is already attached is the one that went to NuGet, so it is left alone.
+          existing=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+
+          for package in *.nupkg; do
+            if echo "$existing" | grep -Fxq "$package"; then
+              echo "$package is already attached to $tag."
+            else
+              gh release upload "$tag" "$package" --repo "$GITHUB_REPOSITORY"
+            fi
+          done
