@@ -5,7 +5,7 @@ A collection of classes for supporting the domain model pattern in .NET Core.
 ## About
 
 Written by Benjamin Day  
-Pluralsight Author | Microsoft MVP | Scrum.org Professional Scrum Trainer  
+Pluralsight Author | Microsoft MVP  
 https://www.benday.com  
 info@benday.com 
 
